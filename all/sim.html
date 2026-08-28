@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tournament Test Trigger</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #030407;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 600px;
+            background: rgba(20, 22, 35, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0, 240, 255, 0.1);
+        }
+
+        h1 {
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #00f0ff;
+            margin-bottom: 2rem;
+        }
+
+        .team-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 2rem;
+            text-align: left;
+        }
+
+        .team-tag {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.9rem;
+            color: #ccc;
+        }
+
+        .btn-test {
+            background: linear-gradient(90deg, #ff2a6d, #bc13fe);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            color: white;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            box-shadow: 0 0 20px rgba(188, 19, 254, 0.4);
+        }
+
+        .btn-test:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 40px rgba(188, 19, 254, 0.6);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>TOURNAMENT TEST</h1>
+        <p class="text-white-50">This page triggers a fast 10-team AI simulation (League + Playoffs).</p>
+
+        <div class="team-list">
+            <div class="team-tag">🏆 CSK (Super Kings)</div>
+            <div class="team-tag">🔥 MI (Indians)</div>
+            <div class="team-tag">⚡ RCB (Challengers)</div>
+            <div class="team-tag">🛡️ KKR (Riders)</div>
+            <div class="team-tag">🏏 SRH (Sunrisers)</div>
+            <div class="team-tag">🎯 DC (Capitals)</div>
+            <div class="team-tag">👑 PBKS (Kings)</div>
+            <div class="team-tag">🏰 RR (Royals)</div>
+            <div class="team-tag">🗡️ GT (Titans)</div>
+            <div class="team-tag">⭐ LSG. (Giants)</div>
+        </div>
+
+        <button id="startTest" class="btn-test">Start AI Simulation</button>
+        <div id="status" style="margin-top: 1.5rem; color: #888;">Standby...</div>
+        <div id="progress" style="margin-top: 1rem; color: #bc13fe; font-weight: bold; min-height: 24px;"></div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const startBtn = document.getElementById('startTest');
+        const statusDiv = document.getElementById('status');
+        const progressDiv = document.getElementById('progress');
+
+        startBtn.onclick = () => {
+            const testRoomId = 'TEST_' + Date.now().toString(36).toUpperCase();
+            startBtn.disabled = true;
+            statusDiv.textContent = 'Room ID: ' + testRoomId;
+            statusDiv.style.color = '#00f0ff';
+            progressDiv.textContent = 'Initializing Simulation...';
+            socket.emit('trigger_test_simulation', { roomId: testRoomId });
+        };
+
+        socket.on('test_status_update', (msg) => {
+            progressDiv.textContent = msg;
+        });
+
+        socket.on('test_simulation_ready', (data) => {
+            statusDiv.textContent = 'Simulation Complete!';
+            statusDiv.style.color = '#00ff9d';
+            progressDiv.textContent = 'Redirecting...';
+            sessionStorage.setItem('currentRoomId', data.roomId);
+            setTimeout(() => {
+                window.location.href = 'play.html?room=' + data.roomId;
+            }, 1000);
+        });
+
+        socket.on('simulation_error', (msg) => {
+            startBtn.disabled = false;
+            statusDiv.textContent = 'Error Occurred';
+            statusDiv.style.color = '#ff2a6d';
+            progressDiv.textContent = msg;
+        });
+    </script>
+</body>
+
+</html>

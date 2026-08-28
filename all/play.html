@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tournament Winner | Auction Multiplayer</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #07111f;
+            --panel: rgba(8, 19, 36, 0.92);
+            --panel-2: rgba(14, 31, 58, 0.92);
+            --border: rgba(255, 255, 255, 0.12);
+            --text: #f7f8fb;
+            --muted: #9fb2cb;
+            --accent: #ffb703;
+            --accent-2: #00d4ff;
+            --success: #19c37d;
+            --danger: #ff5d73;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top, #17304f 0%, var(--bg) 55%, #040914 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .shell {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            gap: 20px;
+        }
+
+        .hero,
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(14px);
+        }
+
+        .hero {
+            padding: 28px;
+            display: grid;
+            gap: 20px;
+            grid-template-columns: 1.3fr 0.8fr;
+            align-items: center;
+        }
+
+        .hero h1 {
+            margin: 0 0 10px;
+            font-size: clamp(1.7rem, 3vw, 2.6rem);
+            line-height: 1.1;
+        }
+
+        .hero p {
+            color: var(--muted);
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 183, 3, 0.14);
+            color: var(--accent);
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            width: fit-content;
+            margin-bottom: 12px;
+        }
+
+        .winner-badge {
+            background: linear-gradient(135deg, var(--accent), #ff7a00);
+            color: #111;
+            padding: 16px 20px;
+            border-radius: 18px;
+            font-weight: 800;
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            text-align: center;
+            box-shadow: 0 16px 35px rgba(255, 183, 3, 0.25);
+        }
+
+        .stats-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .mini-stat {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px 16px;
+        }
+
+        .mini-stat .label {
+            color: var(--muted);
+            font-size: 0.84rem;
+            margin-bottom: 5px;
+        }
+
+        .mini-stat .value {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 0.9fr 1.1fr;
+            gap: 20px;
+        }
+
+        .card {
+            padding: 20px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            margin-bottom: 12px;
+            font-size: 1.15rem;
+        }
+
+        .team-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 10px;
+        }
+
+        .team-list li {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            padding: 10px 12px;
+            color: var(--text);
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .team-list .team-name {
+            font-weight: 600;
+        }
+
+        .team-list .rating-chip {
+            background: rgba(0, 212, 255, 0.16);
+            color: var(--accent-2);
+            padding: 5px 8px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow: hidden;
+            border-radius: 14px;
+        }
+
+        th,
+        td {
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.95rem;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .top-team {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 999px;
+            padding: 10px 14px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent-2), #1378ff);
+        }
+
+        .btn.secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .empty {
+            color: var(--muted);
+            padding: 12px 0;
+            font-style: italic;
+        }
+
+        .team-detail-card {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .team-detail-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .team-detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+
+        .team-detail-header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text);
+        }
+
+        .team-detail-header .rating-badge {
+            background: rgba(0, 212, 255, 0.14);
+            color: var(--accent-2);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .squad-group {
+            margin-bottom: 12px;
+        }
+
+        .squad-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .squad-group-title {
+            font-size: 0.8rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .player-tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .player-tag {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .player-tag.bat {
+            border-left: 3px solid var(--accent-2);
+        }
+
+        .player-tag.all {
+            border-left: 3px solid #ff7a00;
+        }
+
+        .player-tag.bowl {
+            border-left: 3px solid var(--success);
+        }
+
+        @media (max-width: 900px) {
+
+            .hero,
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="shell">
+        <section class="hero">
+            <div>
+                <div class="pill">🏏 Tournament Complete</div>
+                <h1>Winner of the auction league</h1>
+                <p>The final standings are ready. The team with the strongest overall rating has claimed the crown.</p>
+                <div class="btn-row">
+                    <a class="btn" href="dashboard.html">Back to Dashboard</a>
+                    <a class="btn secondary" href="play.html">Refresh Result</a>
+                </div>
+            </div>
+            <div class="winner-badge" id="winnerBadge">Loading...</div>
+        </section>
+
+        <section class="content-grid">
+            <div class="card">
+                <h2>Selected Teams</h2>
+                <div class="team-list" id="teamList"></div>
+            </div>
+
+            <div class="card">
+                <h2>Points Table</h2>
+                <div class="stats-grid" style="margin-bottom: 14px;">
+                    <div class="mini-stat">
+                        <div class="label">Winner</div>
+                        <div class="value" id="winnerName">-</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="label">Overall Rating</div>
+                        <div class="value" id="winnerRating">-</div>
+                    </div>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Team</th>
+                            <th>P</th>
+                            <th>W</th>
+                            <th>L</th>
+                            <th>PTS</th>
+                            <th>Rating</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pointsTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        function parseResults() {
+            try {
+                const stored = sessionStorage.getItem("IPL_RESULTS");
+                if (stored) return JSON.parse(stored);
+            } catch (e) {
+                console.warn("Could not read tournament results from session storage", e);
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const encoded = params.get("results");
+            if (encoded) {
+                try { return JSON.parse(decodeURIComponent(encoded)); } catch (e) { console.warn(e); }
+            }
+            return null;
+        }
+
+        function getTeamName(team) {
+            if (!team) return "Unknown Team";
+            return team.name || team.teamName || team.team || team.label || "Unknown Team";
+        }
+
+        function getPlayerRatingFromTeamData(player) {
+            if (!player || typeof player !== "object") return 0;
+            const directRating = Number(
+                player.rating ||
+                player.overallRating ||
+                player.ratingScore ||
+                player.score ||
+                player.teamOverall ||
+                0,
+            );
+            if (Number.isFinite(directRating) && directRating > 0) return directRating;
+
+            const bat = Number(player.stats?.bat || player.bat || 0);
+            const bowl = Number(player.stats?.bowl || player.bowl || 0);
+            const luck = Number(player.stats?.luck || player.luck || 0);
+            const type = String(player.type || player.stats?.type || "bat").toLowerCase();
+
+            if (type === "bowl") {
+                return (Math.round((bowl * 0.85 + luck * 0.15) * 10) / 10) || 0;
+            }
+            if (type === "all") {
+                const minSkill = Math.min(bat, bowl);
+                const maxSkill = Math.max(bat, bowl);
+                return (
+                    Math.round(((minSkill * 0.6 + maxSkill * 0.4) * 0.85 + luck * 0.15) * 10) / 10
+                ) || 0;
+            }
+            return (Math.round((bat * 0.85 + luck * 0.15) * 10) / 10) || 0;
+        }
+
+        function toNumeric(value) {
+            const numeric = Number(value);
+            return Number.isFinite(numeric) ? numeric : 0;
+        }
+
+        function getTeamRating(team) {
+            if (!team) return 0;
+            const candidateRatings = [
+                team.rating,
+                team.overallRating,
+                team.ratingScore,
+                team.overall,
+                team.stats?.rating,
+                team.stats?.overall,
+                team.stats?.ratingScore,
+            ];
+
+            for (const value of candidateRatings) {
+                const numeric = Number(value);
+                if (Number.isFinite(numeric)) return numeric;
+            }
+
+            if (Array.isArray(team.players) && team.players.length) {
+                const total = team.players.reduce((sum, player) => {
+                    const pRating = Number(player.rating || player.overallRating || player.score || 0);
+                    return sum + (Number.isFinite(pRating) ? pRating : 0);
+                }, 0);
+                return total / team.players.length;
+            }
+            if (Array.isArray(team.squad) && team.squad.length) {
+                const total = team.squad.reduce((sum, player) => {
+                    return sum + getPlayerRatingFromTeamData(player);
+                }, 0);
+                return total / team.squad.length;
+            }
+            if (Array.isArray(team.roster) && team.roster.length) {
+                const total = team.roster.reduce((sum, player) => {
+                    return sum + getPlayerRatingFromTeamData(player);
+                }, 0);
+                return total / team.roster.length;
+            }
+            return 0;
+        }
+
+        function buildPointsTable(results, teamRatingByName = new Map()) {
+            const source = Array.isArray(results?.standings)
+                ? results.standings
+                : Array.isArray(results?.teams)
+                    ? results.teams
+                    : [];
+
+            if (!source.length) return [];
+
+            return source
+                .map((entry, index) => {
+                    const name = getTeamName(entry);
+                    const rating = toNumeric(getTeamRating(entry) || teamRatingByName.get(name));
+                    const stats = entry.stats || {};
+                    const played = Number(stats.played || entry.played || 0);
+                    const won = Number(stats.won || entry.won || 0);
+                    const lost = Number(stats.lost || entry.lost || 0);
+                    const points = Number(stats.pts !== undefined ? stats.pts : (stats.points !== undefined ? stats.points : (entry.points !== undefined ? entry.points : (entry.pts !== undefined ? entry.pts : 0))));
+                    return { name, rating, played, won, lost, points, index };
+                })
+                .sort((a, b) => {
+                    if (b.points !== a.points) return b.points - a.points;
+                    if (b.rating !== a.rating) return b.rating - a.rating;
+                    return a.name.localeCompare(b.name);
+                })
+                .map((row, idx) => ({ ...row, position: idx + 1 }));
+        }
+
+        function render() {
+            const results = parseResults();
+
+            const teamRatingByName = new Map();
+            if (Array.isArray(results?.teams)) {
+                results.teams.forEach((team) => {
+                    const name = getTeamName(team);
+                    const rating = getTeamRating(team);
+                    if (rating) teamRatingByName.set(name, rating);
+                });
+            }
+            if (Array.isArray(results?.standings)) {
+                results.standings.forEach((team) => {
+                    const name = getTeamName(team);
+                    const rating = getTeamRating(team);
+                    if (rating && !teamRatingByName.has(name)) {
+                        teamRatingByName.set(name, rating);
+                    }
+                });
+            }
+
+            const table = buildPointsTable(results || {}, teamRatingByName);
+            const winner = results?.winner || results?.champion || table[0] || null;
+            const winnerName = winner?.name || winner?.teamName || winner?.team || winner?.label || (table[0] && table[0].name) || "Pending";
+            const winnerRating = toNumeric(
+                winner?.rating ||
+                getTeamRating(winner) ||
+                teamRatingByName.get(winnerName) ||
+                table.find((row) => row.name === winnerName)?.rating ||
+                (table[0] && table[0].rating) ||
+                0,
+            );
+
+            document.getElementById("winnerBadge").textContent = winnerName.toUpperCase();
+            document.getElementById("winnerName").textContent = winnerName;
+            document.getElementById("winnerRating").textContent = `${winnerRating.toFixed(1)} / 100`;
+
+            const teamList = document.getElementById("teamList");
+            let teams = [];
+            try {
+                const storedTeams = sessionStorage.getItem("IPL_SELECTED_TEAMS");
+                if (storedTeams) {
+                    const parsedTeams = JSON.parse(storedTeams);
+                    if (Array.isArray(parsedTeams) && parsedTeams.length) {
+                        teams = parsedTeams;
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not read selected teams from session storage", e);
+            }
+
+            if (!teams.length) {
+                teams = Array.isArray(results?.teams) && results.teams.length
+                    ? results.teams
+                    : table.map((row) => ({ name: row.name, rating: row.rating }));
+            }
+            if (teams.length) {
+                teamList.innerHTML = teams.map((team) => {
+                    const rating = toNumeric(getTeamRating(team) || teamRatingByName.get(getTeamName(team)) || 0);
+                    const squad = team.squad || team.players || team.roster || [];
+
+                    const batsmen = squad.filter(p => p.type === 'bat');
+                    const allrounders = squad.filter(p => p.type === 'all');
+                    const bowlers = squad.filter(p => p.type === 'bowl');
+
+                    const renderPlayers = (list) => {
+                        if (!list.length) return `<span class="empty" style="font-size: 0.8rem; padding: 0;">None</span>`;
+                        return list.map(p => `
+                            <span class="player-tag ${p.type || 'bat'}">
+                                👤 ${p.name}
+                            </span>
+                        `).join('');
+                    };
+
+                    return `
+                        <div class="team-detail-card">
+                            <div class="team-detail-header">
+                                <h3>${getTeamName(team)}</h3>
+                                <span class="rating-badge">Overall ${rating.toFixed(1)}</span>
+                            </div>
+                            <div class="squad-group">
+                                <div class="squad-group-title">Batsmen (${batsmen.length})</div>
+                                <div class="player-tag-list">${renderPlayers(batsmen)}</div>
+                            </div>
+                            <div class="squad-group">
+                                <div class="squad-group-title">All-Rounders (${allrounders.length})</div>
+                                <div class="player-tag-list">${renderPlayers(allrounders)}</div>
+                            </div>
+                            <div class="squad-group">
+                                <div class="squad-group-title">Bowlers (${bowlers.length})</div>
+                                <div class="player-tag-list">${renderPlayers(bowlers)}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            } else {
+                teamList.innerHTML = '<div class="empty">No team data was received for this tournament.</div>';
+            }
+
+            const body = document.getElementById("pointsTableBody");
+            if (table.length) {
+                body.innerHTML = table.map((row) => `
+          <tr class="${row.name === winnerName ? "top-team" : ""}">
+            <td>${row.position}</td>
+            <td>${row.name}</td>
+            <td>${row.played}</td>
+            <td>${row.won}</td>
+            <td>${row.lost}</td>
+            <td>${row.points}</td>
+            <td>${row.rating.toFixed(1)}</td>
+          </tr>
+        `).join("");
+            } else {
+                body.innerHTML = '<tr><td colspan="7" class="empty">No standings were generated yet.</td></tr>';
+            }
+        }
+
+        render();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compare Two Teams | Auction Multiplayer</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #061222;
+            --panel: rgba(12, 23, 42, 0.95);
+            --panel-2: rgba(24, 38, 64, 0.95);
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #eef2ff;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --danger: #fb7185;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #17304f 0%, #08121f 55%, #02060f 100%);
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text);
+            padding: 24px;
+        }
+
+        .shell {
+            max-width: 1300px;
+            margin: 0 auto;
+            display: grid;
+            gap: 20px;
+        }
+
+        .hero,
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.27);
+            backdrop-filter: blur(14px);
+        }
+
+        .hero {
+            display: grid;
+            gap: 14px;
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: clamp(1.9rem, 3vw, 2.8rem);
+        }
+
+        .hero p {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 14px;
+        }
+
+        .summary .stat {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+        }
+
+        .stat .label {
+            display: block;
+            color: var(--muted);
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .stat .value {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .grid-two {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 20px;
+        }
+
+        .team-box {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            display: grid;
+            gap: 14px;
+        }
+
+        .team-box h2 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .team-box .team-count {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .assign-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .assign-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .assign-btn.active {
+            background: var(--accent);
+            color: #03202a;
+            border-color: transparent;
+        }
+
+        tr.assigned-team1 {
+            background: rgba(56, 189, 248, 0.06);
+        }
+
+        tr.assigned-team2 {
+            background: rgba(34, 197, 94, 0.05);
+        }
+
+        .player-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .player-table th,
+        .player-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.92rem;
+            text-align: left;
+        }
+
+        .player-table th {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .player-table tr:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        select,
+        button {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            padding: 8px 12px;
+            font-size: 0.95rem;
+            width: 100%;
+        }
+
+        button {
+            cursor: pointer;
+            background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+            color: #061122;
+            border: none;
+            font-weight: 700;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+        }
+
+        .bottom-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .notice {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .error {
+            color: var(--danger);
+        }
+
+        .category-filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .filter-pill {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            width: auto;
+            transition: all 0.2s ease;
+        }
+
+        .filter-pill:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            transform: scale(1.02);
+        }
+
+        .filter-pill.active {
+            background: var(--accent);
+            color: #03202a;
+            border-color: transparent;
+            font-weight: 600;
+        }
+
+        @media (max-width: 980px) {
+            .grid-two {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="shell">
+        <section class="hero">
+            <div>
+                <div class="pill">🏏 Team Compare</div>
+                <h1>Select two squads from 30 players</h1>
+                <p>Choose Team 1 and Team 2 from the player pool, then calculate to send the result to the tournament
+                    result page.</p>
+            </div>
+            <div class="summary">
+                <div class="stat">
+                    <span class="label">Player pool</span>
+                    <span class="value" id="poolCount">0</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Team 1 selected</span>
+                    <span class="value" id="team1Count">0</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Team 1 Rating</span>
+                    <span class="value" id="team1Rating">0.0</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Team 2 selected</span>
+                    <span class="value" id="team2Count">0</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Team 2 Rating</span>
+                    <span class="value" id="team2Rating">0.0</span>
+                </div>
+            </div>
+            <div style="margin-top:12px; display:flex; gap:12px; align-items:center;">
+                <div class="assign-controls">
+                    <span class="label" style="margin-right:6px;color:var(--muted);">Assign Mode</span>
+                    <button id="assignNone" class="assign-btn active">None</button>
+                    <button id="assignTeam1" class="assign-btn">Team 1</button>
+                    <button id="assignTeam2" class="assign-btn">Team 2</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid-two">
+            <div class="team-box">
+                <h2>Player pool</h2>
+                <div class="notice" style="margin-bottom: 12px;">Assign players to Team 1 or Team 2. Each team can have up to 11 players.</div>
+                <div class="category-filters">
+                    <button class="filter-pill active" data-category="all">All</button>
+                    <button class="filter-pill" data-category="opener">Openers</button>
+                    <button class="filter-pill" data-category="middle">Middle Order</button>
+                    <button class="filter-pill" data-category="keeper">Wicketkeepers</button>
+                    <button class="filter-pill" data-category="allrounder">All-Rounders</button>
+                    <button class="filter-pill" data-category="spinner">Spinners</button>
+                    <button class="filter-pill" data-category="fast">Fast Bowlers</button>
+                </div>
+                <table class="player-table" id="playerTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Role</th>
+                            <th>Bat</th>
+                            <th>Bowl</th>
+                            <th>Rating</th>
+                            <th>Team</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="team-box">
+                <h2>Preset Teams</h2>
+                <div style="margin-bottom: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label style="color:var(--muted); font-size:0.8rem; display:block; margin-bottom:4px;">Team 1 Preset</label>
+                        <select id="presetTeam1">
+                            <option value="">-- Custom --</option>
+                            <option value="csk">CSK 🟡</option>
+                            <option value="mi">MI 🔵</option>
+                            <option value="rcb">RCB 🔴</option>
+                            <option value="kkr">KKR 🟣</option>
+                            <option value="gt">GT 🔷</option>
+                            <option value="dc">DC 🔵</option>
+                            <option value="srh">SRH 🟠</option>
+                            <option value="pbks">PBKS 🔴</option>
+                            <option value="rr">RR 🩷</option>
+                            <option value="lsg">LSG 🟢</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="color:var(--muted); font-size:0.8rem; display:block; margin-bottom:4px;">Team 2 Preset</label>
+                        <select id="presetTeam2">
+                            <option value="">-- Custom --</option>
+                            <option value="csk">CSK 🟡</option>
+                            <option value="mi">MI 🔵</option>
+                            <option value="rcb">RCB 🔴</option>
+                            <option value="kkr">KKR 🟣</option>
+                            <option value="gt">GT 🔷</option>
+                            <option value="dc">DC 🔵</option>
+                            <option value="srh">SRH 🟠</option>
+                            <option value="pbks">PBKS 🔴</option>
+                            <option value="rr">RR 🩷</option>
+                            <option value="lsg">LSG 🟢</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h2>Calculate result</h2>
+                <div class="team-count">You can use the first 11 selections for each team.</div>
+                <div class="bottom-row">
+                    <button id="calculateBtn">Calculate and view in results</button>
+                </div>
+                <div class="bottom-row" style="margin-top: 10px;">
+                    <button id="compareTenBtn" style="background: var(--success); color: #022c22; border-color: transparent; font-weight: 600;">Compare all 10 Presets</button>
+                </div>
+                <div class="notice" id="validationMessage"></div>
+                <div class="notice" style="margin-top: 14px;">Result will open in <strong>play.html</strong> using the
+                    same result rendering page.</div>
+            </div>
+        </section>
+    </div>
+
+    <script src="player-database.js"></script>
+    <script>
+        const MAX_PLAYERS_PER_TEAM = 11;
+        const visiblePlayers = [];
+        const playerSelections = {};
+        let activeCategory = 'all';
+        const FIXED_PLAYER_NAMES = [
+            "Ruturaj Gaikwad", "Devon Conway", "Rachin Ravindra", "Rahul Tripathi", "Shivam Dube",
+            "Ravindra Jadeja", "MS Dhoni", "Ravichandran Ashwin", "Noor Ahmad", "Khaleel Ahmed",
+            "Matheesha Pathirana", "Rohit Sharma", "Ryan Rickelton", "Tilak Varma", "Suryakumar Yadav",
+            "Naman Dhir", "Hardik Pandya", "Mitchell Santner", "Deepak Chahar", "Trent Boult",
+            "Jasprit Bumrah", "Mujeeb Ur Rahman", "Phil Salt", "Virat Kohli", "Devdutt Padikkal",
+            "Rajat Patidar", "Liam Livingstone", "Jitesh Sharma", "Tim David", "Krunal Pandya",
+            "Bhuvneshwar Kumar", "Josh Hazlewood", "Yash Dayal", "Quinton de Kock", "Sunil Narine",
+            "Ajinkya Rahane", "Venkatesh Iyer", "Rinku Singh", "Andre Russell", "Ramandeep Singh",
+            "Harshit Rana", "Spencer Johnson", "Vaibhav Arora", "Varun Chakravarthy", "Shubman Gill",
+            "Jos Buttler", "Sai Sudharsan", "Shahrukh Khan", "Glenn Phillips", "Abhinav Manohar",
+            "Rashid Khan", "Washington Sundar", "Kagiso Rabada", "Mohammed Siraj", "Prasidh Krishna",
+            "Jake Fraser-McGurk", "Faf du Plessis", "KL Rahul", "Abishek Porel", "Tristan Stubbs",
+            "Axar Patel", "Ashutosh Sharma", "Mitchell Starc", "Kuldeep Yadav", "Mukesh Kumar",
+            "T. Natarajan", "Travis Head", "Abhishek Sharma", "Ishan Kishan", "Heinrich Klaasen",
+            "Nitish Kumar Reddy", "Pat Cummins", "Harshal Patel", "Mohammed Shami", "Adam Zampa",
+            "Rahul Chahar", "Josh Inglis", "Prabhsimran Singh", "Shreyas Iyer", "Glenn Maxwell",
+            "Marcus Stoinis", "Shashank Singh", "Nehal Wadhera", "Marco Jansen", "Arshdeep Singh",
+            "Harpreet Brar", "Yuzvendra Chahal", "Yashasvi Jaiswal", "Sanju Samson", "Nitish Rana",
+            "Riyan Parag", "Shimron Hetmyer", "Dhruv Jurel", "Shubham Dubey", "Wanindu Hasaranga",
+            "Jofra Archer", "Sandeep Sharma", "Fazalhaq Farooqi", "Mitchell Marsh", "Aiden Markram",
+            "Nicholas Pooran", "Rishabh Pant", "Ayush Badoni", "David Miller", "Shahbaz Ahmed",
+            "Avesh Khan", "Ravi Bishnoi", "Mohsin Khan", "Mayank Yadav"
+        ];
+
+        function normalizeRole(role) {
+            if (typeof role !== 'string') return '';
+            return role.toLowerCase().trim();
+        }
+
+        function sanitizeRating(value) {
+            const number = Number(value);
+            return Number.isFinite(number) ? Math.min(Math.max(number, 0), 100) : 0;
+        }
+
+        function validatePlayerType(type) {
+            const value = String(type || '').toLowerCase().trim();
+            if (value === 'ar' || value === 'all') return 'all';
+            if (value === 'bowl') return 'bowl';
+            return 'bat';
+        }
+
+        function getSafePlayerData(playerName) {
+            const name = String(playerName || '').trim();
+            const dbEntry = window.NORMALIZED_PLAYER_DB?.[name.toLowerCase()] || {};
+            return {
+                name,
+                bat: sanitizeRating(dbEntry.bat),
+                bowl: sanitizeRating(dbEntry.bowl),
+                luck: sanitizeRating(dbEntry.luck),
+                type: validatePlayerType(dbEntry.type),
+                role: String(dbEntry.role || 'Player'),
+            };
+        }
+
+        function rolePriority(playerName) {
+            const data = window.PLAYER_DATABASE?.[playerName] || window.NORMALIZED_PLAYER_DB?.[playerName.toLowerCase()] || {};
+            const type = validatePlayerType(data.type);
+            if (type === 'bat') return 0;
+            if (type === 'all') return 1;
+            if (type === 'bowl') return 2;
+            return 3;
+        }
+
+        function calculateBatterRating(player) {
+            return sanitizeRating(player.bat * 0.85 + player.luck * 0.15);
+        }
+
+        function calculateBowlerRating(player) {
+            return sanitizeRating(player.bowl * 0.85 + player.luck * 0.15);
+        }
+
+        function calculateAllRounderRating(player) {
+            const minSkill = Math.min(player.bat, player.bowl);
+            const maxSkill = Math.max(player.bat, player.bowl);
+            return sanitizeRating((minSkill * 0.6 + maxSkill * 0.4) * 0.85 + player.luck * 0.15);
+        }
+
+        function calculatePlayerRating(player) {
+            if (!player) return 0;
+            if (player.type === 'bowl') return calculateBowlerRating(player);
+            if (player.type === 'all') return calculateAllRounderRating(player);
+            return calculateBatterRating(player);
+        }
+
+        function buildTeam(players, teamName) {
+            const safePlayers = players.slice(0, MAX_PLAYERS_PER_TEAM).map((name) => getSafePlayerData(name));
+            return {
+                name: teamName,
+                squad: safePlayers,
+            };
+        }
+
+        function calculateTeamOverall(team) {
+            const squad = Array.isArray(team.squad) ? team.squad : [];
+            const validated = squad.slice(0, MAX_PLAYERS_PER_TEAM);
+            const batting = validated
+                .filter((p) => p.type === 'bat' || p.type === 'all')
+                .sort((a, b) => b.bat - a.bat)
+                .slice(0, 7);
+            const bowling = validated
+                .filter((p) => p.type === 'bowl' || p.type === 'all')
+                .sort((a, b) => b.bowl - a.bowl)
+                .slice(0, 5);
+            const allRounders = validated.filter((p) => p.type === 'all').slice(0, 3);
+
+            const battingPower = batting.length > 0 ? batting.reduce((total, p) => total + p.bat, 0) / batting.length : 0;
+            const bowlingPower = bowling.length > 0 ? bowling.reduce((total, p) => total + p.bowl, 0) / bowling.length : 0;
+            const allRounderImpact = allRounders.length > 0 ? allRounders.reduce((total, p) => total + calculatePlayerRating(p), 0) / allRounders.length : 0;
+            const teamBalance = 100;
+            const squadDepth = validated.length > 0 ? validated.reduce((sum, p) => sum + calculatePlayerRating(p), 0) / validated.length : 0;
+            const teamLuck = validated.length > 0 ? validated.reduce((sum, p) => sum + p.luck, 0) / validated.length : 0;
+
+            const weightedTeamOverall =
+                battingPower * 0.3 +
+                bowlingPower * 0.27 +
+                allRounderImpact * 0.1 +
+                teamBalance * 0.18 +
+                squadDepth * 0.12 +
+                teamLuck * 0.03;
+
+            const rating = Math.min(Math.max(weightedTeamOverall, 0), 100);
+            return {
+                teamOverall: Number(rating.toFixed(2)),
+                battingPower: Number(battingPower.toFixed(2)),
+                bowlingPower: Number(bowlingPower.toFixed(2)),
+                allRounderImpact: Number(allRounderImpact.toFixed(2)),
+                squadDepth: Number(squadDepth.toFixed(2)),
+                teamLuck: Number(teamLuck.toFixed(2)),
+            };
+        }
+
+        function updateSelectorCounts() {
+            const team1Count = Object.values(playerSelections).filter((v) => v === 'team1').length;
+            const team2Count = Object.values(playerSelections).filter((v) => v === 'team2').length;
+            document.getElementById('team1Count').textContent = team1Count;
+            document.getElementById('team2Count').textContent = team2Count;
+            document.getElementById('poolCount').textContent = visiblePlayers.length;
+
+            // Calculate live overall ratings
+            const t1Players = Object.entries(playerSelections).filter(([name, val]) => val === 'team1').map(([name]) => name);
+            const team1 = buildTeam(t1Players, 'Team 1');
+            const team1Stats = calculateTeamOverall(team1);
+            document.getElementById('team1Rating').textContent = team1Stats.teamOverall.toFixed(1);
+
+            const t2Players = Object.entries(playerSelections).filter(([name, val]) => val === 'team2').map(([name]) => name);
+            const team2 = buildTeam(t2Players, 'Team 2');
+            const team2Stats = calculateTeamOverall(team2);
+            document.getElementById('team2Rating').textContent = team2Stats.teamOverall.toFixed(1);
+        }
+
+        function createPlayerRow(name, data) {
+            const row = document.createElement('tr');
+            row.dataset.playerName = name;
+
+            const currentValue = playerSelections[name] || 'none';
+            const rating = calculatePlayerRating(data);
+
+            row.innerHTML = `
+                <td>${name}</td>
+                <td>${data.type || 'bat'}</td>
+                <td>${data.role || ''}</td>
+                <td>${sanitizeRating(data.bat)}</td>
+                <td>${sanitizeRating(data.bowl)}</td>
+                <td><strong style="color:var(--accent);">${rating.toFixed(1)}</strong></td>
+                <td>
+                    <select class="team-select">
+                        <option value="none" ${currentValue === 'none' ? 'selected' : ''}>None</option>
+                        <option value="team1" ${currentValue === 'team1' ? 'selected' : ''}>Team 1</option>
+                        <option value="team2" ${currentValue === 'team2' ? 'selected' : ''}>Team 2</option>
+                    </select>
+                </td>
+            `;
+
+            if (currentValue === 'team1') row.classList.add('assigned-team1');
+            if (currentValue === 'team2') row.classList.add('assigned-team2');
+
+            const selector = row.querySelector('select');
+
+            const handleSelection = (newValue) => {
+                const oldValue = playerSelections[name];
+                playerSelections[name] = newValue;
+
+                const team1Count = Object.values(playerSelections).filter((v) => v === 'team1').length;
+                const team2Count = Object.values(playerSelections).filter((v) => v === 'team2').length;
+
+                if (newValue === 'team1' && team1Count > MAX_PLAYERS_PER_TEAM) {
+                    playerSelections[name] = oldValue;
+                    selector.value = oldValue;
+                    document.getElementById('validationMessage').textContent = 'Team 1 can have a maximum of 11 players.';
+                    document.getElementById('validationMessage').classList.add('error');
+                    window.setTimeout(() => { document.getElementById('validationMessage').textContent = ''; }, 3000);
+                    return false;
+                }
+                if (newValue === 'team2' && team2Count > MAX_PLAYERS_PER_TEAM) {
+                    playerSelections[name] = oldValue;
+                    selector.value = oldValue;
+                    document.getElementById('validationMessage').textContent = 'Team 2 can have a maximum of 11 players.';
+                    document.getElementById('validationMessage').classList.add('error');
+                    window.setTimeout(() => { document.getElementById('validationMessage').textContent = ''; }, 3000);
+                    return false;
+                }
+
+                selector.value = newValue;
+                row.classList.toggle('assigned-team1', newValue === 'team1');
+                row.classList.toggle('assigned-team2', newValue === 'team2');
+                updateSelectorCounts();
+                return true;
+            };
+
+            selector.addEventListener('change', () => {
+                handleSelection(selector.value);
+            });
+
+            row.style.cursor = 'pointer';
+            row.addEventListener('click', (ev) => {
+                if (ev.target && (ev.target.tagName === 'SELECT' || ev.target.tagName === 'OPTION' || ev.target.tagName === 'BUTTON' || ev.target.closest('select'))) return;
+                if (!window.__currentAssign || window.__currentAssign === 'none') return;
+                handleSelection(window.__currentAssign);
+            });
+
+            return row;
+        }
+
+        function getPlayerCategory(player) {
+            const role = normalizeRole(player.role || '');
+            const type = validatePlayerType(player.type);
+
+            if (role.includes('wk') || role.includes('keeper')) return 'keeper';
+            if (role.includes('opener') || role.includes('opening')) return 'opener';
+            if (role.includes('middle') || role.includes('anchor')) return 'middle';
+            if (type === 'all' || role.includes('all')) return 'allrounder';
+            if (role.includes('spin') || role.includes('spinner') || role.includes('leg') || role.includes('off')) return 'spinner';
+            if (role.includes('fast') || role.includes('pace') || role.includes('seam') || role.includes('pacer')) return 'fast';
+            return 'other';
+        }
+
+        function filterPlayerTable(category) {
+            activeCategory = category;
+
+            document.querySelectorAll('.filter-pill').forEach((btn) => {
+                btn.classList.toggle('active', btn.dataset.category === category);
+            });
+
+            const tbody = document.querySelector('#playerTable tbody');
+            tbody.innerHTML = '';
+
+            visiblePlayers.forEach((name) => {
+                const data = window.PLAYER_DATABASE?.[name] || window.NORMALIZED_PLAYER_DB?.[name.toLowerCase()] || {};
+                const playerCat = getPlayerCategory(data);
+
+                if (category !== 'all' && playerCat !== category) {
+                    return;
+                }
+
+                const row = createPlayerRow(name, data);
+                tbody.appendChild(row);
+            });
+        }
+
+        function setupCategoryFilters() {
+            document.querySelectorAll('.filter-pill').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const cat = btn.dataset.category;
+                    filterPlayerTable(cat);
+                });
+            });
+        }
+
+        function initializePage() {
+            FIXED_PLAYER_NAMES.forEach((name) => {
+                playerSelections[name] = 'none';
+            });
+
+            visiblePlayers.push(...FIXED_PLAYER_NAMES);
+
+            visiblePlayers.sort((a, b) => {
+                const pa = rolePriority(a);
+                const pb = rolePriority(b);
+                if (pa !== pb) return pa - pb;
+                return a.localeCompare(b);
+            });
+
+            filterPlayerTable('all');
+            updateSelectorCounts();
+            setupAssignControls();
+            setupCategoryFilters();
+        }
+
+        function setupAssignControls() {
+            window.__currentAssign = 'none';
+            const btnNone = document.getElementById('assignNone');
+            const btn1 = document.getElementById('assignTeam1');
+            const btn2 = document.getElementById('assignTeam2');
+
+            function setActive(mode) {
+                window.__currentAssign = mode;
+                [btnNone, btn1, btn2].forEach(b => b.classList.remove('active'));
+                if (mode === 'none') btnNone.classList.add('active');
+                if (mode === 'team1') btn1.classList.add('active');
+                if (mode === 'team2') btn2.classList.add('active');
+            }
+
+            btnNone.addEventListener('click', () => setActive('none'));
+            btn1.addEventListener('click', () => setActive('team1'));
+            btn2.addEventListener('click', () => setActive('team2'));
+        }
+
+        function buildResults() {
+            const selectedTeam1 = [];
+            const selectedTeam2 = [];
+
+            Object.entries(playerSelections).forEach(([playerName, val]) => {
+                if (val === 'team1') selectedTeam1.push(playerName);
+                if (val === 'team2') selectedTeam2.push(playerName);
+            });
+
+            const team1 = buildTeam(selectedTeam1, 'Team 1');
+            const team2 = buildTeam(selectedTeam2, 'Team 2');
+            const team1Stats = calculateTeamOverall(team1);
+            const team2Stats = calculateTeamOverall(team2);
+            const team1Rating = team1Stats.teamOverall;
+            const team2Rating = team2Stats.teamOverall;
+            const winner = team1Rating >= team2Rating ? team1 : team2;
+            const loser = winner === team1 ? team2 : team1;
+            const winnerRating = Math.max(team1Rating, team2Rating);
+            const loserRating = Math.min(team1Rating, team2Rating);
+            const standings = [
+                {
+                    name: team1.name,
+                    rating: team1Rating,
+                    stats: {
+                        played: 1,
+                        won: team1Rating >= team2Rating ? 1 : 0,
+                        lost: team1Rating >= team2Rating ? 0 : 1,
+                        pts: team1Rating >= team2Rating ? 2 : 0,
+                    },
+                },
+                {
+                    name: team2.name,
+                    rating: team2Rating,
+                    stats: {
+                        played: 1,
+                        won: team2Rating > team1Rating ? 1 : 0,
+                        lost: team2Rating > team1Rating ? 0 : 1,
+                        pts: team2Rating > team1Rating ? 2 : 0,
+                    },
+                },
+            ];
+            standings.sort((a, b) => {
+                if (b.stats.pts !== a.stats.pts) return b.stats.pts - a.stats.pts;
+                return b.rating - a.rating;
+            });
+
+            return {
+                winner: { name: winner.name, rating: winnerRating },
+                champion: { name: winner.name, rating: winnerRating },
+                standings,
+                teams: [
+                    { ...team1, rating: team1Rating },
+                    { ...team2, rating: team2Rating },
+                ],
+                leagueMatches: [],
+                playoffs: [],
+            };
+        }
+
+        document.getElementById('calculateBtn').addEventListener('click', () => {
+            const selectedTeam1 = Object.values(playerSelections).filter((v) => v === 'team1').length;
+            const selectedTeam2 = Object.values(playerSelections).filter((v) => v === 'team2').length;
+            if (selectedTeam1 === 0 || selectedTeam2 === 0) {
+                document.getElementById('validationMessage').textContent = 'Please assign at least one player to each team.';
+                document.getElementById('validationMessage').classList.add('error');
+                return;
+            }
+            const results = buildResults();
+            sessionStorage.setItem('IPL_RESULTS', JSON.stringify(results));
+            sessionStorage.setItem('IPL_SELECTED_TEAMS', JSON.stringify(results.teams));
+            window.location.href = 'play.html?compare=1';
+        });
+
+        const TEAM_PRESET_NAMES = {
+            csk: "Chennai Super Kings (CSK)",
+            mi: "Mumbai Indians (MI)",
+            rcb: "Royal Challengers Bengaluru (RCB)",
+            kkr: "Kolkata Knight Riders (KKR)",
+            gt: "Gujarat Titans (GT)",
+            dc: "Delhi Capitals (DC)",
+            srh: "Sunrisers Hyderabad (SRH)",
+            pbks: "Punjab Kings (PBKS)",
+            rr: "Rajasthan Royals (RR)",
+            lsg: "Lucknow Super Giants (LSG)"
+        };
+
+        function buildTenTeamResults() {
+            const standings = [];
+            const teamsList = [];
+
+            Object.entries(TEAM_PRESETS).forEach(([key, playerNames]) => {
+                const displayName = TEAM_PRESET_NAMES[key];
+                const teamObj = buildTeam(playerNames, displayName);
+                const stats = calculateTeamOverall(teamObj);
+                const rating = stats.teamOverall;
+
+                standings.push({
+                    name: displayName,
+                    rating: rating,
+                    stats: {
+                        played: 0,
+                        won: 0,
+                        lost: 0,
+                        pts: 0
+                    }
+                });
+
+                teamsList.push({
+                    ...teamObj,
+                    rating: rating
+                });
+            });
+
+            standings.sort((a, b) => b.rating - a.rating);
+            standings.forEach((entry, idx) => {
+                entry.position = idx + 1;
+            });
+
+            const champion = standings[0];
+
+            return {
+                winner: { name: champion.name, rating: champion.rating },
+                champion: { name: champion.name, rating: champion.rating },
+                standings,
+                teams: teamsList,
+                leagueMatches: [],
+                playoffs: []
+            };
+        }
+
+        document.getElementById('compareTenBtn').addEventListener('click', () => {
+            const results = buildTenTeamResults();
+            sessionStorage.setItem('IPL_RESULTS', JSON.stringify(results));
+            sessionStorage.setItem('IPL_SELECTED_TEAMS', JSON.stringify(results.teams));
+            window.location.href = 'play.html?compare=1';
+        });
+
+        const TEAM_PRESETS = {
+            csk: [
+                "Ruturaj Gaikwad", "Devon Conway", "Rachin Ravindra", "Rahul Tripathi", 
+                "Shivam Dube", "Ravindra Jadeja", "MS Dhoni", "Ravichandran Ashwin", 
+                "Noor Ahmad", "Khaleel Ahmed", "Matheesha Pathirana"
+            ],
+            mi: [
+                "Rohit Sharma", "Ryan Rickelton", "Tilak Varma", "Suryakumar Yadav", 
+                "Naman Dhir", "Hardik Pandya", "Mitchell Santner", "Deepak Chahar", 
+                "Trent Boult", "Jasprit Bumrah", "Mujeeb Ur Rahman"
+            ],
+            rcb: [
+                "Phil Salt", "Virat Kohli", "Devdutt Padikkal", "Rajat Patidar", 
+                "Liam Livingstone", "Jitesh Sharma", "Tim David", "Krunal Pandya", 
+                "Bhuvneshwar Kumar", "Josh Hazlewood", "Yash Dayal"
+            ],
+            kkr: [
+                "Quinton de Kock", "Sunil Narine", "Ajinkya Rahane", "Venkatesh Iyer", 
+                "Rinku Singh", "Andre Russell", "Ramandeep Singh", "Harshit Rana", 
+                "Spencer Johnson", "Vaibhav Arora", "Varun Chakravarthy"
+            ],
+            gt: [
+                "Shubman Gill", "Jos Buttler", "Sai Sudharsan", "Shahrukh Khan", 
+                "Glenn Phillips", "Abhinav Manohar", "Rashid Khan", "Washington Sundar", 
+                "Kagiso Rabada", "Mohammed Siraj", "Prasidh Krishna"
+            ],
+            dc: [
+                "Jake Fraser-McGurk", "Faf du Plessis", "KL Rahul", "Abishek Porel", 
+                "Tristan Stubbs", "Axar Patel", "Ashutosh Sharma", "Mitchell Starc", 
+                "Kuldeep Yadav", "Mukesh Kumar", "T. Natarajan"
+            ],
+            srh: [
+                "Travis Head", "Abhishek Sharma", "Ishan Kishan", "Heinrich Klaasen", 
+                "Nitish Kumar Reddy", "Abhinav Manohar", "Pat Cummins", "Harshal Patel", 
+                "Mohammed Shami", "Adam Zampa", "Rahul Chahar"
+            ],
+            pbks: [
+                "Josh Inglis", "Prabhsimran Singh", "Shreyas Iyer", "Glenn Maxwell", 
+                "Marcus Stoinis", "Shashank Singh", "Nehal Wadhera", "Marco Jansen", 
+                "Arshdeep Singh", "Harpreet Brar", "Yuzvendra Chahal"
+            ],
+            rr: [
+                "Yashasvi Jaiswal", "Sanju Samson", "Nitish Rana", "Riyan Parag", 
+                "Shimron Hetmyer", "Dhruv Jurel", "Shubham Dubey", "Wanindu Hasaranga", 
+                "Jofra Archer", "Sandeep Sharma", "Fazalhaq Farooqi"
+            ],
+            lsg: [
+                "Mitchell Marsh", "Aiden Markram", "Nicholas Pooran", "Rishabh Pant", 
+                "Ayush Badoni", "David Miller", "Shahbaz Ahmed", "Avesh Khan", 
+                "Ravi Bishnoi", "Mohsin Khan", "Mayank Yadav"
+            ]
+        };
+
+        function loadPreset(presetKey, targetTeam) {
+            Object.keys(playerSelections).forEach(name => {
+                if (playerSelections[name] === targetTeam) {
+                    playerSelections[name] = 'none';
+                }
+            });
+
+            if (presetKey && TEAM_PRESETS[presetKey]) {
+                TEAM_PRESETS[presetKey].forEach(name => {
+                    const otherTeam = targetTeam === 'team1' ? 'team2' : 'team1';
+                    if (playerSelections[name] !== otherTeam) {
+                        playerSelections[name] = targetTeam;
+                    }
+                });
+            }
+
+            updateSelectorCounts();
+            filterPlayerTable(activeCategory);
+        }
+
+        document.getElementById('presetTeam1').addEventListener('change', (e) => {
+            loadPreset(e.target.value, 'team1');
+        });
+
+        document.getElementById('presetTeam2').addEventListener('change', (e) => {
+            loadPreset(e.target.value, 'team2');
+        });
+
+        window.addEventListener('DOMContentLoaded', initializePage);
+    </script>
+</body>
+
+</html>

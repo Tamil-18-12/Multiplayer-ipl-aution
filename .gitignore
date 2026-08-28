@@ -1,8 +1,5 @@
 node_modules/
-*.log
 .env
-.brain/
-.gemini/
+.env.local
 dist/
 build/
-.DS_Store
